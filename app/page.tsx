@@ -1,5 +1,8 @@
 import { Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
+import { CartProvider } from '@/components/CartContext';
+import { CartDrawer } from '@/components/CartDrawer';
+import { AddToCartButton } from '@/components/AddToCartButton';
 
 type Producto = {
   id: number | string;
@@ -58,7 +61,9 @@ async function ListaProductos() {
           Conexión exitosa con Supabase, pero aún no hay productos disponibles.
         </p>
         <p className="mt-1 text-sm text-stone-500">
-          Agrega piezas en la tabla <code className="rounded bg-stone-100 px-1.5 py-0.5">productos</code> para verlas aquí.
+          Agrega piezas en la tabla{' '}
+          <code className="rounded bg-stone-100 px-1.5 py-0.5">productos</code>{' '}
+          para verlas aquí.
         </p>
       </div>
     );
@@ -77,7 +82,7 @@ async function ListaProductos() {
           >
             <div>
               {/* Espacio visual superior (listo para reemplazar por imagen cuando exista la columna) */}
-              <div className="mb-4 flex h-44 w-full items-center justify-center rounded-xl bg-gradient-to-br from-amber-50 via-stone-50 to-rose-50 border border-stone-100">
+              <div className="mb-4 flex h-44 w-full items-center justify-center rounded-xl border border-stone-100 bg-gradient-to-br from-amber-50 via-stone-50 to-rose-50">
                 <span className="text-xs font-medium uppercase tracking-widest text-amber-800/70">
                   {producto.categoria || 'Bisutería'}
                 </span>
@@ -95,31 +100,45 @@ async function ListaProductos() {
                 {producto.nombre}
               </h2>
               <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-stone-600">
-                {producto.descripcion || 'Pieza de bisutería artesanal ideal para cualquier ocasión.'}
+                {producto.descripcion ||
+                  'Pieza de bisutería artesanal ideal para cualquier ocasión.'}
               </p>
             </div>
 
-            {/* Precio y stock */}
-            <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4">
-              <span className="text-xl font-bold text-stone-900">
-                {formatearPrecio(producto.precio)}
-              </span>
+            <div>
+              {/* Precio y stock */}
+              <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4">
+                <span className="text-xl font-bold text-stone-900">
+                  {formatearPrecio(producto.precio)}
+                </span>
 
-              {agotado ? (
-                <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-200">
-                  Agotado
-                </span>
-              ) : (
-                <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
-                    pocoStock
-                      ? 'bg-amber-50 text-amber-800 ring-amber-200'
-                      : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                  }`}
-                >
-                  {producto.stock} {producto.stock === 1 ? 'disponible' : 'disponibles'}
-                </span>
-              )}
+                {agotado ? (
+                  <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-200">
+                    Agotado
+                  </span>
+                ) : (
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
+                      pocoStock
+                        ? 'bg-amber-50 text-amber-800 ring-amber-200'
+                        : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                    }`}
+                  >
+                    {producto.stock}{' '}
+                    {producto.stock === 1 ? 'disponible' : 'disponibles'}
+                  </span>
+                )}
+              </div>
+
+              <AddToCartButton
+                producto={{
+                  id: producto.id,
+                  nombre: producto.nombre,
+                  precio: producto.precio,
+                  stock: producto.stock,
+                  categoria: producto.categoria,
+                }}
+              />
             </div>
           </article>
         );
@@ -130,30 +149,36 @@ async function ListaProductos() {
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
-      {/* Encabezado limpio */}
-      <header className="border-b border-stone-200 bg-white/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">
-              Colección
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-              Tienda de Bisutería
-            </h1>
-          </div>
-          <p className="text-sm text-stone-500">
-            Accesorios delicados con disponibilidad actualizada en tiempo real.
-          </p>
-        </div>
-      </header>
+    <CartProvider>
+      <div className="min-h-screen bg-stone-50 text-stone-900">
+        {/* Encabezado limpio */}
+        <header className="border-b border-stone-200 bg-white/90 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">
+                Colección
+              </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+                Tienda de Bisutería
+              </h1>
+              <p className="mt-1 text-sm text-stone-500">
+                Accesorios delicados con disponibilidad actualizada en tiempo real.
+              </p>
+            </div>
 
-      {/* Catálogo principal */}
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <Suspense fallback={<SkeletonCatalogo />}>
-          <ListaProductos />
-        </Suspense>
-      </main>
-    </div>
+            <div className="self-start sm:self-auto">
+              <CartDrawer />
+            </div>
+          </div>
+        </header>
+
+        {/* Catálogo principal */}
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+          <Suspense fallback={<SkeletonCatalogo />}>
+            <ListaProductos />
+          </Suspense>
+        </main>
+      </div>
+    </CartProvider>
   );
 }
