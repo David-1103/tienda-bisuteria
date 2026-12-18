@@ -11,6 +11,7 @@ type Producto = {
   precio: number;
   stock: number;
   categoria: string | null;
+  imagen_url: string | null;
 };
 
 function formatearPrecio(precio: number) {
@@ -42,7 +43,7 @@ function SkeletonCatalogo() {
 async function ListaProductos() {
   const { data: productos, error } = await supabase
     .from('productos')
-    .select('id, nombre, descripcion, precio, stock, categoria')
+    .select('id, nombre, descripcion, precio, stock, categoria, imagen_url')
     .order('id', { ascending: true });
 
   if (error) {
@@ -81,12 +82,20 @@ async function ListaProductos() {
             className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-amber-300 hover:shadow-md"
           >
             <div>
-              {/* Espacio visual superior (listo para reemplazar por imagen cuando exista la columna) */}
-              <div className="mb-4 flex h-44 w-full items-center justify-center rounded-xl border border-stone-100 bg-gradient-to-br from-amber-50 via-stone-50 to-rose-50">
-                <span className="text-xs font-medium uppercase tracking-widest text-amber-800/70">
-                  {producto.categoria || 'Bisutería'}
-                </span>
-              </div>
+              {/* Imagen del producto o respaldo por categoría */}
+              {producto.imagen_url ? (
+                <img
+                  src={producto.imagen_url}
+                  alt={producto.nombre}
+                  className="mb-4 h-44 w-full rounded-xl border border-stone-100 object-cover"
+                />
+              ) : (
+                <div className="mb-4 flex h-44 w-full items-center justify-center rounded-xl border border-stone-100 bg-gradient-to-br from-amber-50 via-stone-50 to-rose-50">
+                  <span className="text-xs font-medium uppercase tracking-widest text-amber-800/70">
+                    {producto.categoria || 'Bisutería'}
+                  </span>
+                </div>
+              )}
 
               {/* Categoría */}
               <div className="mb-2 flex items-center justify-between gap-2">
