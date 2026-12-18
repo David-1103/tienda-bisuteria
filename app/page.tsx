@@ -2,7 +2,8 @@ import { Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { CartProvider } from '@/components/CartContext';
 import { CartDrawer } from '@/components/CartDrawer';
-import { AddToCartButton } from '@/components/AddToCartButton';
+import { CatalogoInteractivo } from '@/components/CatalogoInteractivo';
+import { ScrollToTop } from '@/components/ScrollToTop';
 
 type Producto = {
   id: number | string;
@@ -14,26 +15,22 @@ type Producto = {
   imagen_url: string | null;
 };
 
-function formatearPrecio(precio: number) {
-  return `$${Number(precio).toFixed(2)}`;
-}
+
 
 function SkeletonCatalogo() {
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, index) => (
-        <div
-          key={index}
-          className="animate-pulse overflow-hidden rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
-        >
-          <div className="mb-4 h-44 w-full rounded-xl bg-stone-200" />
-          <div className="mb-3 h-5 w-24 rounded-full bg-stone-200" />
-          <div className="mb-2 h-6 w-3/4 rounded bg-stone-200" />
-          <div className="mb-4 h-4 w-full rounded bg-stone-200" />
-          <div className="flex items-center justify-between border-t border-stone-100 pt-4">
-            <div className="h-7 w-20 rounded bg-stone-200" />
-            <div className="h-6 w-24 rounded-full bg-stone-200" />
+        <div key={index} className="animate-pulse">
+          <div className="aspect-[4/5] w-full bg-neutral-200" />
+          <div className="mt-4 h-3 w-20 bg-neutral-200" />
+          <div className="mt-2 h-5 w-3/4 bg-neutral-200" />
+          <div className="mt-2 h-4 w-full bg-neutral-200" />
+          <div className="mt-4 flex items-center justify-between border-t border-neutral-200 pt-3">
+            <div className="h-5 w-16 bg-neutral-200" />
+            <div className="h-4 w-20 bg-neutral-200" />
           </div>
+          <div className="mt-4 h-10 w-full bg-neutral-200" />
         </div>
       ))}
     </div>
@@ -48,8 +45,8 @@ async function ListaProductos() {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
-        <h2 className="text-lg font-semibold">Error al conectar con Supabase</h2>
+      <div className="border border-red-200 bg-red-50 p-6 text-red-900">
+        <h2 className="text-base font-semibold">Error al conectar con Supabase</h2>
         <p className="mt-1 text-sm text-red-700">{error.message}</p>
       </div>
     );
@@ -57,136 +54,170 @@ async function ListaProductos() {
 
   if (!productos || productos.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center">
-        <p className="text-base font-medium text-stone-700">
+      <div className="border border-neutral-200 bg-white p-12 text-center">
+        <p className="font-serif text-lg text-neutral-800">
           Conexión exitosa con Supabase, pero aún no hay productos disponibles.
         </p>
-        <p className="mt-1 text-sm text-stone-500">
+        <p className="mt-2 text-sm text-neutral-500">
           Agrega piezas en la tabla{' '}
-          <code className="rounded bg-stone-100 px-1.5 py-0.5">productos</code>{' '}
+          <code className="bg-neutral-100 px-1.5 py-0.5 text-neutral-800">
+            productos
+          </code>{' '}
           para verlas aquí.
         </p>
       </div>
     );
   }
 
-  return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {(productos as Producto[]).map((producto) => {
-        const agotado = producto.stock <= 0;
-        const pocoStock = producto.stock > 0 && producto.stock <= 5;
-
-        return (
-          <article
-            key={producto.id}
-            className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-amber-300 hover:shadow-md"
-          >
-            <div>
-              {/* Imagen del producto o respaldo por categoría */}
-              {producto.imagen_url ? (
-                <img
-                  src={producto.imagen_url}
-                  alt={producto.nombre}
-                  className="mb-4 h-44 w-full rounded-xl border border-stone-100 object-cover"
-                />
-              ) : (
-                <div className="mb-4 flex h-44 w-full items-center justify-center rounded-xl border border-stone-100 bg-gradient-to-br from-amber-50 via-stone-50 to-rose-50">
-                  <span className="text-xs font-medium uppercase tracking-widest text-amber-800/70">
-                    {producto.categoria || 'Bisutería'}
-                  </span>
-                </div>
-              )}
-
-              {/* Categoría */}
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
-                  {producto.categoria || 'Sin categoría'}
-                </span>
-              </div>
-
-              {/* Nombre y descripción corta */}
-              <h2 className="text-lg font-semibold tracking-tight text-stone-900">
-                {producto.nombre}
-              </h2>
-              <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-stone-600">
-                {producto.descripcion ||
-                  'Pieza de bisutería artesanal ideal para cualquier ocasión.'}
-              </p>
-            </div>
-
-            <div>
-              {/* Precio y stock */}
-              <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4">
-                <span className="text-xl font-bold text-stone-900">
-                  {formatearPrecio(producto.precio)}
-                </span>
-
-                {agotado ? (
-                  <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-200">
-                    Agotado
-                  </span>
-                ) : (
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
-                      pocoStock
-                        ? 'bg-amber-50 text-amber-800 ring-amber-200'
-                        : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                    }`}
-                  >
-                    {producto.stock}{' '}
-                    {producto.stock === 1 ? 'disponible' : 'disponibles'}
-                  </span>
-                )}
-              </div>
-
-              <AddToCartButton
-                producto={{
-                  id: producto.id,
-                  nombre: producto.nombre,
-                  precio: producto.precio,
-                  stock: producto.stock,
-                  categoria: producto.categoria,
-                }}
-              />
-            </div>
-          </article>
-        );
-      })}
-    </div>
-  );
+  return <CatalogoInteractivo productos={productos as Producto[]} />;
 }
 
 export default function Home() {
   return (
     <CartProvider>
-      <div className="min-h-screen bg-stone-50 text-stone-900">
-        {/* Encabezado limpio */}
-        <header className="border-b border-stone-200 bg-white/90 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">
-                Colección
-              </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-                Tienda de Bisutería
-              </h1>
-              <p className="mt-1 text-sm text-stone-500">
-                Accesorios delicados con disponibilidad actualizada en tiempo real.
-              </p>
-            </div>
+      <div className="min-h-screen bg-[#FAF9F6] text-neutral-900">
+        {/* 1. Barra superior de anuncios */}
+        <div className="bg-neutral-950 px-4 py-2 text-center text-[11px] uppercase tracking-[0.18em] text-neutral-200">
+          Envíos a todo el país · Atención directa por WhatsApp
+        </div>
 
-            <div className="self-start sm:self-auto">
+        {/* 2. Navbar minimalista con tu CartDrawer original */}
+        <header className="sticky top-0 z-30 border-b border-neutral-200/80 bg-[#FAF9F6]/95 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+            <a
+              href="#"
+              className="font-serif text-xl tracking-[0.22em] text-neutral-950 uppercase sm:text-2xl"
+            >
+              Bisutería
+            </a>
+
+            <nav className="hidden items-center gap-8 text-xs uppercase tracking-[0.16em] text-neutral-600 md:flex">
+              <a
+                href="#catalogo"
+                className="transition-colors hover:text-neutral-950"
+              >
+                Colección
+              </a>
+              <a
+                href="#beneficios"
+                className="transition-colors hover:text-neutral-950"
+              >
+                Servicios
+              </a>
+            </nav>
+
+            <div className="flex items-center">
               <CartDrawer />
             </div>
           </div>
         </header>
 
-        {/* Catálogo principal */}
-        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        {/* 3. Hero editorial */}
+        <section className="relative overflow-hidden bg-[#161616] text-white">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:px-8">
+            <div>
+              <p className="text-xs uppercase tracking-[0.28em] text-[#D4B98A]">
+                Colección Actual
+              </p>
+              <h1 className="mt-4 font-serif text-4xl leading-tight font-normal tracking-tight sm:text-5xl">
+                Accesorios delicados para brillar cada día
+              </h1>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-300">
+                Explora nuestra selección con disponibilidad actualizada en tiempo
+                real y realiza tu pedido fácil desde el carrito.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <a
+                  href="#catalogo"
+                  className="bg-white px-7 py-3 text-xs font-medium uppercase tracking-[0.18em] text-neutral-950 transition-colors hover:bg-[#D4B98A]"
+                >
+                  Explorar colección
+                </a>
+              </div>
+            </div>
+
+            <div className="hidden lg:flex lg:justify-end">
+              <div className="flex aspect-[4/5] w-72 items-center justify-center border border-neutral-700 bg-gradient-to-br from-neutral-800 to-neutral-900 p-8 text-center">
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.3em] text-[#D4B98A]">
+                    Edición Curada
+                  </p>
+                  <p className="mt-3 font-serif text-2xl text-neutral-100">
+                    Atemporal &amp; Delicado
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Catálogo agrupado por secciones */}
+        <main
+          id="catalogo"
+          className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8"
+        >
+          <div className="mb-10 flex flex-col gap-2 border-b border-neutral-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.22em] text-neutral-500">
+                Selección disponible
+              </p>
+              <h2 className="mt-1 font-serif text-2xl text-neutral-950 sm:text-3xl">
+                Catálogo completo
+              </h2>
+            </div>
+            <p className="text-xs text-neutral-500">
+              Stock actualizado en tiempo real
+            </p>
+          </div>
+
           <Suspense fallback={<SkeletonCatalogo />}>
             <ListaProductos />
           </Suspense>
         </main>
+
+        {/* 6. Franja de beneficios */}
+        <section
+          id="beneficios"
+          className="mt-10 border-y border-neutral-200 bg-white"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-12 text-center sm:grid-cols-3 sm:px-6 lg:px-8">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-950">
+                Empaque de regalo
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-neutral-500">
+                Cada pieza se entrega protegida y lista para regalar.
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-950">
+                Envíos seguros
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-neutral-500">
+                Coordinación ágil y entrega segura a nivel nacional.
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-950">
+                Atención por WhatsApp
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-neutral-500">
+                Asesoría directa para confirmar disponibilidad y tu pedido.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Footer minimalista */}
+        <footer className="bg-neutral-950 text-neutral-400">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-10 text-xs sm:flex-row sm:px-6 lg:px-8">
+            <p className="font-serif text-sm tracking-[0.22em] text-white uppercase">
+              Bisutería
+            </p>
+         <p>© 2026 Tienda de Bisutería. Todos los derechos reservados.</p>
+          </div>
+        </footer>
+        <ScrollToTop />
       </div>
     </CartProvider>
   );
