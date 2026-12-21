@@ -2,20 +2,12 @@ import { Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { CartProvider } from '@/components/CartContext';
 import { CartDrawer } from '@/components/CartDrawer';
-import { CatalogoInteractivo } from '@/components/CatalogoInteractivo';
+import {
+  CatalogoInteractivo,
+  type Producto,
+  type Seccion,
+} from '@/components/CatalogoInteractivo';
 import { ScrollToTop } from '@/components/ScrollToTop';
-
-type Producto = {
-  id: number | string;
-  nombre: string;
-  descripcion: string | null;
-  precio: number;
-  stock: number;
-  categoria: string | null;
-  imagen_url: string | null;
-};
-
-
 
 function SkeletonCatalogo() {
   return (
@@ -38,30 +30,49 @@ function SkeletonCatalogo() {
 }
 
 async function ListaProductos() {
-  const { data: productos, error } = await supabase
-    .from('productos')
-    .select('id, nombre, descripcion, precio, stock, categoria, imagen_url')
-    .order('id', { ascending: true });
+  const [{ data: seccionesData, error: secError }, { data: productosData, error: prodError }] =
+    await Promise.all([
+      supabase
+        .from('secciones_catalogo')
+        .select('id, titulo, slug, subtitulo, orden, activa, seccion_padre_id')
+        .eq('activa', true)
+        .order('orden', { ascending: true })
+        .order('id', { ascending: true }),
+      supabase
+        .from('productos')
+        .select(
+          'id, nombre, descripcion, materiales, precio, stock, categoria, seccion_id, imagen_url, imagenes_galeria'
+        )
+        .order('id', { ascending: true }),
+    ]);
 
-  if (error) {
+  if (prodError) {
     return (
       <div className="border border-red-200 bg-red-50 p-6 text-red-900">
         <h2 className="text-base font-semibold">Error al conectar con Supabase</h2>
-        <p className="mt-1 text-sm text-red-700">{error.message}</p>
+        <p className="mt-1 text-sm text-red-700">{prodError.message}</p>
       </div>
     );
   }
 
-  if (!productos || productos.length === 0) {
+  const productos: Producto[] = (productosData ?? []).map((p) => ({
+    ...p,
+    precio: Number(p.precio) || 0,
+    stock: Number(p.stock) || 0,
+    seccion_id: p.seccion_id ?? null,
+    imagenes_galeria: Array.isArray(p.imagenes_galeria) ? p.imagenes_galeria : [],
+  }));
+
+  if (productos.length === 0) {
     return (
       <div className="border border-neutral-200 bg-white p-12 text-center">
         <p className="font-serif text-lg text-neutral-800">
           Conexión exitosa con Supabase, pero aún no hay productos disponibles.
         </p>
         <p className="mt-2 text-sm text-neutral-500">
-          Agrega piezas en la tabla{' '}
+          Agrega piezas desde{' '}
           <code className="bg-neutral-100 px-1.5 py-0.5 text-neutral-800">
-            productos
+            /admin
           </code>{' '}
           para verlas aquí.
         </p>
@@ -69,19 +80,24 @@ async function ListaProductos() {
     );
   }
 
-  return <CatalogoInteractivo productos={productos as Producto[]} />;
+  const secciones: Seccion[] = secError
+    ? []
+    : (seccionesData ?? []).map((s) => ({
+        ...s,
+        seccion_padre_id: s.seccion_padre_id ?? null,
+      }));
+
+  return <CatalogoInteractivo productos={productos} secciones={secciones} />;
 }
 
 export default function Home() {
   return (
     <CartProvider>
       <div className="min-h-screen bg-[#FAF9F6] text-neutral-900">
-        {/* 1. Barra superior de anuncios */}
         <div className="bg-neutral-950 px-4 py-2 text-center text-[11px] uppercase tracking-[0.18em] text-neutral-200">
           Envíos a todo el país · Atención directa por WhatsApp
         </div>
 
-        {/* 2. Navbar minimalista con tu CartDrawer original */}
         <header className="sticky top-0 z-30 border-b border-neutral-200/80 bg-[#FAF9F6]/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
             <a
@@ -92,16 +108,10 @@ export default function Home() {
             </a>
 
             <nav className="hidden items-center gap-8 text-xs uppercase tracking-[0.16em] text-neutral-600 md:flex">
-              <a
-                href="#catalogo"
-                className="transition-colors hover:text-neutral-950"
-              >
+              <a href="#catalogo" className="transition-colors hover:text-neutral-950">
                 Colección
               </a>
-              <a
-                href="#beneficios"
-                className="transition-colors hover:text-neutral-950"
-              >
+              <a href="#beneficios" className="transition-colors hover:text-neutral-950">
                 Servicios
               </a>
             </nav>
@@ -112,7 +122,6 @@ export default function Home() {
           </div>
         </header>
 
-        {/* 3. Hero editorial */}
         <section className="relative overflow-hidden bg-[#161616] text-white">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:px-8">
             <div>
@@ -129,7 +138,7 @@ export default function Home() {
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <a
                   href="#catalogo"
-                  className="bg-white px-7 py-3 text-xs font-medium uppercase tracking-[0.18em] text-neutral-950 transition-colors hover:bg-[#D4B98A]"
+                  className="bg-white px-7 py-3 text-xs font-medium uppercase tracking-[0.18em] text-neutral-950 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#D4B98A]"
                 >
                   Explorar colección
                 </a>
@@ -151,12 +160,11 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 5. Catálogo agrupado por secciones */}
         <main
           id="catalogo"
-          className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8"
+          className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
         >
-          <div className="mb-10 flex flex-col gap-2 border-b border-neutral-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mb-12 flex flex-col gap-2 border-b border-neutral-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-[0.22em] text-neutral-500">
                 Selección disponible
@@ -175,7 +183,6 @@ export default function Home() {
           </Suspense>
         </main>
 
-        {/* 6. Franja de beneficios */}
         <section
           id="beneficios"
           className="mt-10 border-y border-neutral-200 bg-white"
@@ -208,13 +215,12 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 7. Footer minimalista */}
         <footer className="bg-neutral-950 text-neutral-400">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-10 text-xs sm:flex-row sm:px-6 lg:px-8">
             <p className="font-serif text-sm tracking-[0.22em] text-white uppercase">
               Bisutería
             </p>
-         <p>© 2026 Tienda de Bisutería. Todos los derechos reservados.</p>
+            <p>© 2026 Tienda de Bisutería. Todos los derechos reservados.</p>
           </div>
         </footer>
         <ScrollToTop />
